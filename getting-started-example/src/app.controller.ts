@@ -9,17 +9,21 @@ import {
   Query,
 } from '@nestjs/common';
 import { CreateCatDto, FindAllQuery, UpdateCatDto } from './app.dtos.js';
+import { AppService } from './app.service.js';
+import { Cat } from './app.interfaces.js';
 
 @Controller('api/v1/cats')
 export class AppController {
+  constructor(private appService: AppService) {}
+
   @Post()
-  create(@Body() createCatDto: CreateCatDto) {
-    return 'This action creates a new cat.';
+  async create(@Body() createCatDto: CreateCatDto) {
+    this.appService.create(createCatDto);
   }
 
   @Get()
-  findAll(@Query() query: FindAllQuery) {
-    return `This action returns all the cats (limit: ${query.limit} items).`;
+  async findAll(@Query() query: FindAllQuery): Promise<Cat[]> {
+    return this.appService.findAll();
   }
 
   @Get('/:id')
