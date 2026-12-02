@@ -8,11 +8,12 @@ import {
   IsString,
   IsUUID,
   Max,
+  MaxDate,
   MaxLength,
   Min,
 } from 'class-validator';
 
-enum MODALITY {
+enum Modality {
   BOXING,
   STRENGTH,
   CARDIO,
@@ -23,8 +24,8 @@ export class Session {
   @IsUUID()
   readonly id: string;
 
-  @IsEnum(MODALITY)
-  readonly modality: MODALITY;
+  @IsEnum(Modality)
+  readonly modality: Modality;
 
   @IsInt()
   @Min(10)
@@ -39,7 +40,7 @@ export class Session {
   @IsNumber()
   readonly trainingLoad: number;
 
-  @IsISO8601()
+  @IsISO8601({ strict: true })
   readonly performedAt: string;
 
   @IsOptional()
