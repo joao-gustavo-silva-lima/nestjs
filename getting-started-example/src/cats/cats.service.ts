@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { Cat } from './app.interfaces.js';
+import { Cat } from './interfaces/cat.interface.js';
 
 @Injectable()
-export class AppService {
+export class CatsService {
   private readonly cats: Cat[] = [];
 
   create(cat: Cat) {
