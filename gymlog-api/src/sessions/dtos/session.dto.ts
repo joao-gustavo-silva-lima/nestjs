@@ -13,7 +13,7 @@ import {
   Min,
 } from 'class-validator';
 
-enum Modality {
+export enum Modality {
   BOXING,
   STRENGTH,
   CARDIO,

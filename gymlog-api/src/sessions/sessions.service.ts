@@ -1,8 +1,4 @@
-import {
-  BadRequestException,
-  Injectable,
-  UnprocessableEntityException,
-} from '@nestjs/common';
+import { Injectable, UnprocessableEntityException } from '@nestjs/common';
 import { isISO8601 } from 'class-validator';
 import { randomUUID } from 'node:crypto';
 import { CreateSessionDto } from './dtos/create-session.dto.js';
@@ -52,7 +48,9 @@ export class SessionsService {
     const toleranceTime = 5 * 60 * 1000;
 
     if (timeDifference > toleranceTime) {
-      throw new BadRequestException('performedAt must not be in the future.');
+      throw new UnprocessableEntityException(
+        'performedAt must not be in the future.',
+      );
     }
   }
 }
