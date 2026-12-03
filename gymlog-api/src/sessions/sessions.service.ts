@@ -14,20 +14,16 @@ export class SessionsService {
     this.preventFuturePerformanceDate(createSessionDto.performedAt);
 
     const { intensity, durationMinutes } = createSessionDto;
-
-    this.preventPhysiologyIncoherence(
-      createSessionDto.intensity,
-      createSessionDto.durationMinutes,
-    );
+    const trainingLoad = this.calculateTrainingLoad(intensity, durationMinutes);
 
     //prevent daily volume limit from being exceeded
 
     try {
       const session: Session = {
         ...createSessionDto,
+        trainingLoad,
         id: randomUUID(),
         createdAt: new Date().toISOString(),
-        trainingLoad: intensity * durationMinutes,
       }; /* database I/O occurs here */
       return session;
     } catch (error) {
@@ -35,18 +31,17 @@ export class SessionsService {
     }
   }
 
-  private preventPhysiologyIncoherence(intensity: number, duration: number) {
+  private calculateTrainingLoad(intensity: number, duration: number) {
     if (intensity === 5 && duration > 90) {
       throw new UnprocessableEntityException(
         'durationMinutes must not exceed 90 minutes when intensity is 5.',
       );
     }
+
+    return intensity * duration;
   }
 
-  private preventFuturePerformanceDate(
-    ISO: string,
-    toleranceMinutes: number = 5,
-  ) {
+  private preventFuturePerformanceDate(ISO: string) {
     if (!isISO8601(ISO, { strict: true })) {
       throw new Error('Expected string to be ISO8601 format.');
     }
@@ -54,8 +49,9 @@ export class SessionsService {
     const now = new Date().getTime();
     const parsedTime = new Date(ISO).getTime();
     const timeDifference = parsedTime - now;
+    const toleranceTime = 5 * 60 * 1000;
 
-    if (timeDifference > toleranceMinutes * 60 * 1000) {
+    if (timeDifference > toleranceTime) {
       throw new BadRequestException('performedAt must not be in the future.');
     }
   }
