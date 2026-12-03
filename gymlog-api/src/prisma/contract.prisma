@@ -1,0 +1,22 @@
+// use prisma-8
+model Session {
+  id              Uuid                                   @id @onCreate(uuid())
+  modality        Modality
+  durationMinutes Int
+  intensity       Int
+  trainingLoad    Float
+  performedAt     DateTime
+  notes           String(storage: varchar, length: 300)?
+  createdAt       temporal.CreatedAt
+
+  @@check(expression: sql`"durationMinutes" >= 10 AND "durationMinutes" <= 240`, name: "session_duration_minutes_range")
+
+  @@check(expression: sql`"intensity" >= 1 AND "intensity" <= 5`, name: "session_intensity_range")
+}
+
+enum Modality {
+  BOXING
+  STRENGTH
+  CARDIO
+  MOBILITY
+}

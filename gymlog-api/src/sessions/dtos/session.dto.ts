@@ -8,7 +8,6 @@ import {
   IsString,
   IsUUID,
   Max,
-  MaxDate,
   MaxLength,
   Min,
 } from 'class-validator';
