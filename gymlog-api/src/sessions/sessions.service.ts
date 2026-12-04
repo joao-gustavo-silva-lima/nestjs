@@ -1,5 +1,4 @@
 import { Injectable, UnprocessableEntityException } from '@nestjs/common';
-import { isISO8601 } from 'class-validator';
 import { randomUUID } from 'node:crypto';
 import { CreateSessionDto } from './dtos/create-session.dto.js';
 import { Session } from './dtos/session.dto.js';
@@ -19,7 +18,7 @@ export class SessionsService {
         ...createSessionDto,
         trainingLoad,
         id: randomUUID(),
-        createdAt: new Date().toISOString(),
+        createdAt: new Date(),
       }; /* database I/O occurs here */
       return session;
     } catch (error) {
@@ -37,13 +36,9 @@ export class SessionsService {
     return intensity * duration;
   }
 
-  private preventFuturePerformanceDate(ISO: string) {
-    if (!isISO8601(ISO, { strict: true })) {
-      throw new Error('Expected string to be ISO8601 format.');
-    }
-
+  private preventFuturePerformanceDate(date: Date) {
     const now = new Date().getTime();
-    const parsedTime = new Date(ISO).getTime();
+    const parsedTime = date.getTime();
     const timeDifference = parsedTime - now;
     const toleranceTime = 5 * 60 * 1000;
 

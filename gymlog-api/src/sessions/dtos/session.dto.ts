@@ -13,10 +13,10 @@ import {
 } from 'class-validator';
 
 export enum Modality {
-  BOXING,
-  STRENGTH,
-  CARDIO,
-  MOBILITY,
+  BOXING = 'BOXING',
+  STRENGTH = 'STRENGTH',
+  CARDIO = 'CARDIO',
+  MOBILITY = 'MOBILITY',
 }
 
 export class Session {
@@ -40,7 +40,8 @@ export class Session {
   readonly trainingLoad: number;
 
   @IsISO8601({ strict: true })
-  readonly performedAt: string;
+  @Transform(({ value }) => new Date(value))
+  readonly performedAt: Date;
 
   @IsOptional()
   @IsString()
@@ -49,5 +50,5 @@ export class Session {
   readonly notes: string | null;
 
   @IsISO8601()
-  readonly createdAt: string;
+  readonly createdAt: Date;
 }

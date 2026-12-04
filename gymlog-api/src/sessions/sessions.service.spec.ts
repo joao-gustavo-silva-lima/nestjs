@@ -6,7 +6,7 @@ const createSessionDto = {
   modality: Modality.BOXING,
   durationMinutes: 45,
   intensity: 4,
-  performedAt: '2026-12-02T19:53:09.646Z',
+  performedAt: new Date(),
   notes: '6 rounds de saco pesado + corda',
 } satisfies CreateSessionDto;
 
@@ -26,7 +26,7 @@ describe('create', () => {
   it('should throw 422 when performedAt is a date in future exceeding the tolerance of 5 minutes', () => {
     const createFutureSessionDto = {
       ...createSessionDto,
-      performedAt: new Date(Date.now() + 6 * 60 * 1000).toISOString(),
+      performedAt: new Date(Date.now() + 6 * 60 * 1000),
     } satisfies CreateSessionDto;
 
     expect(() => sessionService.create(createFutureSessionDto)).toThrow(
