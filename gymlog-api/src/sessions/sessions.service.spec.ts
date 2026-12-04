@@ -27,8 +27,7 @@ const prismaMock = {
       public: {
         Session: {
           create: vi.fn(),
-          where: vi.fn().mockReturnThis(),
-          aggregate: vi.fn(),
+          where: vi.fn(),
         },
       },
     },
@@ -39,7 +38,7 @@ describe('create', () => {
   let service: SessionsService;
 
   beforeEach(async () => {
-    vi.restoreAllMocks();
+    vi.clearAllMocks();
 
     const module = await Test.createTestingModule({
       providers: [
@@ -57,10 +56,12 @@ describe('create', () => {
 
   it('should return a Session object when the input data is valid and is created/persisted in database', async () => {
     const mockedPrismaCreate = prismaMock.db.orm.public.Session.create;
-    const mockedPrismaAggregate = prismaMock.db.orm.public.Session.aggregate;
+    const mockedPrismaAggregate = vi.fn().mockResolvedValue({ volume: null });
 
     mockedPrismaCreate.mockResolvedValue(sessionMock);
-    mockedPrismaAggregate.mockResolvedValue({ total: null });
+    prismaMock.db.orm.public.Session.where.mockReturnValue({
+      aggregate: mockedPrismaAggregate,
+    });
 
     const result = await service.create(createSessionDtoMock)!;
 
@@ -70,13 +71,20 @@ describe('create', () => {
     expect(result).toBe(sessionMock);
   });
 
-  it('should throw 422 and not register session when performedAt is a date in future exceeding the tolerance of 5 minutes', () => {
-    const createFutureSessionDtoMock = {
+  it('should throw 422 and not register session when performedAt is a date in future exceeding the tolerance of 5 minutes', async () => {
+    const createFutureSessionDtoMock: CreateSessionDto = {
       ...createSessionDtoMock,
       performedAt: new Date(Date.now() + 6 * 60 * 1000),
-    } satisfies CreateSessionDto;
+    };
+    const mockedPrismaAggregate = vi.fn().mockResolvedValue({ volume: null });
 
-    expect(() => service.create(createFutureSessionDtoMock)).toThrow(
+    prismaMock.db.orm.public.Session.where.mockReturnValue({
+      aggregate: mockedPrismaAggregate,
+    });
+
+    await expect(() =>
+      service.create(createFutureSessionDtoMock),
+    ).rejects.toThrow(
       expect.objectContaining({
         status: 422,
         message: 'performedAt must not be in the future.',
@@ -85,14 +93,21 @@ describe('create', () => {
     expect(prismaMock.db.orm.public.Session.create).not.toHaveBeenCalled();
   });
 
-  it('should throw 422 and not register session when durationMinutes exceeds 90 minutes while intensity is 5', () => {
-    const createIncoherentSessionDtoMock = {
+  it('should throw 422 and not register session when durationMinutes exceeds 90 minutes while intensity is 5', async () => {
+    const createIncoherentSessionDtoMock: CreateSessionDto = {
       ...createSessionDtoMock,
       durationMinutes: 91,
       intensity: 5,
-    } satisfies CreateSessionDto;
+    };
+    const mockedPrismaAggregate = vi.fn().mockResolvedValue({ volume: null });
 
-    expect(() => service.create(createIncoherentSessionDtoMock)).toThrow(
+    prismaMock.db.orm.public.Session.where.mockReturnValue({
+      aggregate: mockedPrismaAggregate,
+    });
+
+    await expect(() =>
+      service.create(createIncoherentSessionDtoMock),
+    ).rejects.toThrow(
       expect.objectContaining({
         status: 422,
         message:
@@ -102,14 +117,14 @@ describe('create', () => {
     expect(prismaMock.db.orm.public.Session.create).not.toHaveBeenCalled();
   });
 
-  it("should throw 422 when attempt to register a session fails for the case where sum of all daily sessions' durationMinutes exceeds the limit of 300", () => {
-    const mockedPrismaAggregate = prismaMock.db.orm.public.Session.aggregate;
+  it("should throw 422 when attempt to register a session fails for the case where sum of all daily sessions' durationMinutes exceeds the limit of 300", async () => {
+    const mockedPrismaAggregate = vi.fn().mockResolvedValue({ volume: 301 });
 
-    mockedPrismaAggregate.mockResolvedValue({
-      total: 301,
+    prismaMock.db.orm.public.Session.where.mockReturnValue({
+      aggregate: mockedPrismaAggregate,
     });
 
-    expect(() => service.create(createSessionDtoMock)).toThrow(
+    await expect(() => service.create(createSessionDtoMock)).rejects.toThrow(
       expect.objectContaining({
         status: 422,
         message:
