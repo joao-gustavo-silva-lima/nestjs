@@ -27,6 +27,8 @@ const prismaMock = {
       public: {
         Session: {
           create: vi.fn(),
+          where: vi.fn().mockReturnThis(),
+          aggregate: vi.fn(),
         },
       },
     },
@@ -55,8 +57,10 @@ describe('create', () => {
 
   it('should return a Session object when the input data is valid and is created/persisted in database', async () => {
     const mockedPrismaCreate = prismaMock.db.orm.public.Session.create;
+    const mockedPrismaAggregate = prismaMock.db.orm.public.Session.aggregate;
 
     mockedPrismaCreate.mockResolvedValue(sessionMock);
+    mockedPrismaAggregate.mockResolvedValue({ total: null });
 
     const result = await service.create(createSessionDtoMock)!;
 
@@ -66,32 +70,50 @@ describe('create', () => {
     expect(result).toBe(sessionMock);
   });
 
-  it('should throw 422 when performedAt is a date in future exceeding the tolerance of 5 minutes', () => {
-    const createFutureSessionDto = {
+  it('should throw 422 and not register session when performedAt is a date in future exceeding the tolerance of 5 minutes', () => {
+    const createFutureSessionDtoMock = {
       ...createSessionDtoMock,
       performedAt: new Date(Date.now() + 6 * 60 * 1000),
     } satisfies CreateSessionDto;
 
-    expect(() => service.create(createFutureSessionDto)).toThrow(
+    expect(() => service.create(createFutureSessionDtoMock)).toThrow(
       expect.objectContaining({
         status: 422,
         message: 'performedAt must not be in the future.',
       }),
     );
+    expect(prismaMock.db.orm.public.Session.create).not.toHaveBeenCalled();
   });
 
-  it('should throw 422 when durationMinutes exceeds 90 minutes while intensity is 5', () => {
-    const createIncoherentSessionDto = {
+  it('should throw 422 and not register session when durationMinutes exceeds 90 minutes while intensity is 5', () => {
+    const createIncoherentSessionDtoMock = {
       ...createSessionDtoMock,
       durationMinutes: 91,
       intensity: 5,
     } satisfies CreateSessionDto;
 
-    expect(() => service.create(createIncoherentSessionDto)).toThrow(
+    expect(() => service.create(createIncoherentSessionDtoMock)).toThrow(
       expect.objectContaining({
         status: 422,
         message:
           'durationMinutes must not exceed 90 minutes when intensity is 5.',
+      }),
+    );
+    expect(prismaMock.db.orm.public.Session.create).not.toHaveBeenCalled();
+  });
+
+  it("should throw 422 when attempt to register a session fails for the case where sum of all daily sessions' durationMinutes exceeds the limit of 300", () => {
+    const mockedPrismaAggregate = prismaMock.db.orm.public.Session.aggregate;
+
+    mockedPrismaAggregate.mockResolvedValue({
+      total: 301,
+    });
+
+    expect(() => service.create(createSessionDtoMock)).toThrow(
+      expect.objectContaining({
+        status: 422,
+        message:
+          "The sum of all daily sessions' durantionMinutes must not exceed 300 minutes",
       }),
     );
   });
