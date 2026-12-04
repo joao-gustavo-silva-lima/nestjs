@@ -1,11 +1,10 @@
 import { Test } from '@nestjs/testing';
-import { PrismaModule } from '../prisma/prisma.module.js';
+import { randomUUID } from 'node:crypto';
+import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateSessionDto } from './dtos/create-session.dto.js';
 import { Modality, Session } from './dtos/session.dto.js';
 import { SessionsRepository } from './sessions.repository.js';
 import { SessionsService } from './sessions.service.js';
-import { PrismaService } from '../prisma/prisma.service.js';
-import { randomUUID } from 'node:crypto';
 
 const createSessionDtoMock: CreateSessionDto = {
   modality: Modality.BOXING,
@@ -54,12 +53,12 @@ describe('create', () => {
     service = module.get(SessionsService);
   });
 
-  it('should return a Session object when the input data is valid and is created/persisted in database', () => {
+  it('should return a Session object when the input data is valid and is created/persisted in database', async () => {
     const mockedPrismaCreate = prismaMock.db.orm.public.Session.create;
 
     mockedPrismaCreate.mockResolvedValue(sessionMock);
 
-    const result = service.create(createSessionDtoMock)!;
+    const result = await service.create(createSessionDtoMock)!;
 
     expect(mockedPrismaCreate).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining(createSessionDtoMock),

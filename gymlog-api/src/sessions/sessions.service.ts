@@ -1,26 +1,26 @@
 import { Injectable, UnprocessableEntityException } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
 import { CreateSessionDto } from './dtos/create-session.dto.js';
-import { Session } from './dtos/session.dto.js';
+import { CreateSessionInput } from './interfaces/create-session-input.interface.js';
+import { SessionsRepository } from './sessions.repository.js';
 
 @Injectable()
 export class SessionsService {
+  constructor(private sessionsRepository: SessionsRepository) {}
+
   create(createSessionDto: CreateSessionDto) {
-    this.preventFuturePerformanceDate(createSessionDto.performedAt);
+    const { intensity, durationMinutes, performedAt } = createSessionDto;
 
-    const { intensity, durationMinutes } = createSessionDto;
-    const trainingLoad = this.calculateTrainingLoad(intensity, durationMinutes);
-
+    this.preventFuturePerformanceDate(performedAt);
     //prevent daily volume limit from being exceeded
 
+    const trainingLoad = this.calculateTrainingLoad(intensity, durationMinutes);
+    const input: CreateSessionInput = {
+      ...createSessionDto,
+      trainingLoad,
+    };
+
     try {
-      const session: Session = {
-        ...createSessionDto,
-        trainingLoad,
-        id: randomUUID(),
-        createdAt: new Date(),
-      }; /* database I/O occurs here */
-      return session;
+      return this.sessionsRepository.create(input);
     } catch (error) {
       //Handle Exceptions
     }
