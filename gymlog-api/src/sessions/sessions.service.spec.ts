@@ -5,6 +5,7 @@ import { CreateSessionDto } from './dtos/create-session.dto.js';
 import { Modality, Session } from './dtos/session.dto.js';
 import { SessionsRepository } from './sessions.repository.js';
 import { SessionsService } from './sessions.service.js';
+import { QuerySessionsParamsDto } from './dtos/query-sessions.dto.js';
 
 const createSessionDtoMock: CreateSessionDto = {
   modality: Modality.BOXING,
@@ -26,9 +27,13 @@ const prismaMock = {
     orm: {
       public: {
         Session: {
-          create: vi.fn().mockReturnThis(),
-          aggregate: vi.fn().mockReturnThis(),
+          all: vi.fn().mockReturnThis(),
+          limit: vi.fn().mockReturnThis(),
           where: vi.fn().mockReturnThis(),
+          create: vi.fn().mockReturnThis(),
+          cursor: vi.fn().mockReturnThis(),
+          orderBy: vi.fn().mockReturnThis(),
+          aggregate: vi.fn().mockReturnThis(),
         },
       },
     },
@@ -36,26 +41,26 @@ const prismaMock = {
 };
 const shPrismaMock = prismaMock.db.orm.public.Session;
 
+let service: SessionsService;
+
+beforeEach(async () => {
+  vi.clearAllMocks();
+
+  const module = await Test.createTestingModule({
+    providers: [
+      SessionsService,
+      SessionsRepository,
+      {
+        provide: PrismaService,
+        useValue: prismaMock,
+      },
+    ],
+  }).compile();
+
+  service = module.get(SessionsService);
+});
+
 describe('create', () => {
-  let service: SessionsService;
-
-  beforeEach(async () => {
-    vi.clearAllMocks();
-
-    const module = await Test.createTestingModule({
-      providers: [
-        SessionsService,
-        SessionsRepository,
-        {
-          provide: PrismaService,
-          useValue: prismaMock,
-        },
-      ],
-    }).compile();
-
-    service = module.get(SessionsService);
-  });
-
   it('should return a Session object when the input data is valid and is created/persisted in database.', async () => {
     shPrismaMock.create.mockResolvedValueOnce(sessionMock);
     shPrismaMock.aggregate.mockResolvedValueOnce({ volume: null });
@@ -133,5 +138,29 @@ describe('create', () => {
       }),
     );
     expect(shPrismaMock.create).toHaveBeenCalledOnce();
+  });
+});
+
+describe('findAll', () => {
+  it('should return all sessions delegating the query params DTO to the repository', async () => {
+    shPrismaMock.all.mockResolvedValue([sessionMock, sessionMock, sessionMock]);
+
+    const queryParams: QuerySessionsParamsDto = {
+      modality: sessionMock.modality,
+      limit: 10,
+      page: 7,
+    };
+    const result = await service.findAll(queryParams);
+
+    expect(Array.isArray(result)).toBeTruthy();
+    expect(result).toContain(sessionMock);
+    expect(shPrismaMock.where).toHaveBeenCalledWith(
+      expect.objectContaining({
+        modality: queryParams.modality,
+      }),
+    );
+    expect(shPrismaMock.limit).toHaveBeenCalledWith(queryParams.limit);
+
+    shPrismaMock.all.mockReset();
   });
 });
