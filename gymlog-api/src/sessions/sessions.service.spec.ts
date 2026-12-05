@@ -56,7 +56,7 @@ describe('create', () => {
     service = module.get(SessionsService);
   });
 
-  it('should return a Session object when the input data is valid and is created/persisted in database', async () => {
+  it('should return a Session object when the input data is valid and is created/persisted in database.', async () => {
     shPrismaMock.create.mockResolvedValueOnce(sessionMock);
     shPrismaMock.aggregate.mockResolvedValueOnce({ volume: null });
 
@@ -68,7 +68,7 @@ describe('create', () => {
     expect(result).toBe(sessionMock);
   });
 
-  it('should throw 422 and not register session when performedAt is a date in future exceeding the tolerance of 5 minutes', async () => {
+  it('should throw 422 and not register session when performedAt is a date in future exceeding the tolerance of 5 minutes.', async () => {
     const createFutureSessionDtoMock: CreateSessionDto = {
       ...createSessionDtoMock,
       performedAt: new Date(Date.now() + 6 * 60 * 1000),
@@ -85,7 +85,7 @@ describe('create', () => {
     expect(shPrismaMock.create).not.toHaveBeenCalled();
   });
 
-  it('should throw 422 and not register session when durationMinutes exceeds 90 minutes while intensity is 5', async () => {
+  it('should throw 422 and not register session when durationMinutes exceeds 90 minutes while intensity is 5.', async () => {
     const createIncoherentSessionDtoMock: CreateSessionDto = {
       ...createSessionDtoMock,
       durationMinutes: 91,
@@ -106,7 +106,7 @@ describe('create', () => {
     expect(shPrismaMock.create).not.toHaveBeenCalled();
   });
 
-  it("should throw 422 when attempt to register a session fails for the case where sum of all daily sessions' durationMinutes exceeds the limit of 300", async () => {
+  it("should throw 422 when attempt to register a session fails for the case where sum of all daily sessions' durationMinutes exceeds the limit of 300.", async () => {
     shPrismaMock.aggregate.mockResolvedValueOnce({ volume: 301 });
 
     await expect(() => service.create(createSessionDtoMock)).rejects.toThrow(
@@ -116,5 +116,22 @@ describe('create', () => {
           "The sum of all daily sessions' durantionMinutes must not exceed 300 minutes",
       }),
     );
+    expect(shPrismaMock.create).not.toHaveBeenCalled();
+  });
+
+  it('should throw 503 when database throws an unhandled exception attempt to register a session.', async () => {
+    shPrismaMock.aggregate.mockResolvedValueOnce({ volume: null });
+    shPrismaMock.create.mockRejectedValueOnce(
+      new Error('DATABASE_UNHANDLED_EXCEPTION'),
+    );
+
+    await expect(() => service.create(createSessionDtoMock)).rejects.toThrow(
+      expect.objectContaining({
+        status: 503,
+        message:
+          'The internal database presented an error and the session registration could not succeed.',
+      }),
+    );
+    expect(shPrismaMock.create).toHaveBeenCalledOnce();
   });
 });
