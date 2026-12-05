@@ -1,4 +1,8 @@
-import { Injectable, UnprocessableEntityException } from '@nestjs/common';
+import {
+  Injectable,
+  ServiceUnavailableException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { CreateSessionDto } from './dtos/create-session.dto.js';
 import { CreateSessionInput } from './interfaces/create-session-input.interface.js';
 import { SessionsRepository } from './sessions.repository.js';
@@ -20,9 +24,11 @@ export class SessionsService {
     };
 
     try {
-      return this.sessionsRepository.create(input);
+      return await this.sessionsRepository.create(input);
     } catch (error) {
-      //Handle Exceptions
+      throw new ServiceUnavailableException(
+        'The internal database presented an error and the session registration could not succeed.',
+      );
     }
   }
 
