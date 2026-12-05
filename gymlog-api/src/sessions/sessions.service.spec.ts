@@ -26,13 +26,15 @@ const prismaMock = {
     orm: {
       public: {
         Session: {
-          create: vi.fn(),
-          where: vi.fn(),
+          create: vi.fn().mockReturnThis(),
+          aggregate: vi.fn().mockReturnThis(),
+          where: vi.fn().mockReturnThis(),
         },
       },
     },
   },
 };
+const shPrismaMock = prismaMock.db.orm.public.Session;
 
 describe('create', () => {
   let service: SessionsService;
@@ -55,17 +57,12 @@ describe('create', () => {
   });
 
   it('should return a Session object when the input data is valid and is created/persisted in database', async () => {
-    const mockedPrismaCreate = prismaMock.db.orm.public.Session.create;
-    const mockedPrismaAggregate = vi.fn().mockResolvedValue({ volume: null });
-
-    mockedPrismaCreate.mockResolvedValue(sessionMock);
-    prismaMock.db.orm.public.Session.where.mockReturnValue({
-      aggregate: mockedPrismaAggregate,
-    });
+    shPrismaMock.create.mockResolvedValueOnce(sessionMock);
+    shPrismaMock.aggregate.mockResolvedValueOnce({ volume: null });
 
     const result = await service.create(createSessionDtoMock)!;
 
-    expect(mockedPrismaCreate).toHaveBeenCalledExactlyOnceWith(
+    expect(shPrismaMock.create).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining(createSessionDtoMock),
     );
     expect(result).toBe(sessionMock);
@@ -76,11 +73,6 @@ describe('create', () => {
       ...createSessionDtoMock,
       performedAt: new Date(Date.now() + 6 * 60 * 1000),
     };
-    const mockedPrismaAggregate = vi.fn().mockResolvedValue({ volume: null });
-
-    prismaMock.db.orm.public.Session.where.mockReturnValue({
-      aggregate: mockedPrismaAggregate,
-    });
 
     await expect(() =>
       service.create(createFutureSessionDtoMock),
@@ -90,7 +82,7 @@ describe('create', () => {
         message: 'performedAt must not be in the future.',
       }),
     );
-    expect(prismaMock.db.orm.public.Session.create).not.toHaveBeenCalled();
+    expect(shPrismaMock.create).not.toHaveBeenCalled();
   });
 
   it('should throw 422 and not register session when durationMinutes exceeds 90 minutes while intensity is 5', async () => {
@@ -99,11 +91,8 @@ describe('create', () => {
       durationMinutes: 91,
       intensity: 5,
     };
-    const mockedPrismaAggregate = vi.fn().mockResolvedValue({ volume: null });
 
-    prismaMock.db.orm.public.Session.where.mockReturnValue({
-      aggregate: mockedPrismaAggregate,
-    });
+    shPrismaMock.aggregate.mockResolvedValueOnce({ volume: null });
 
     await expect(() =>
       service.create(createIncoherentSessionDtoMock),
@@ -114,15 +103,11 @@ describe('create', () => {
           'durationMinutes must not exceed 90 minutes when intensity is 5.',
       }),
     );
-    expect(prismaMock.db.orm.public.Session.create).not.toHaveBeenCalled();
+    expect(shPrismaMock.create).not.toHaveBeenCalled();
   });
 
   it("should throw 422 when attempt to register a session fails for the case where sum of all daily sessions' durationMinutes exceeds the limit of 300", async () => {
-    const mockedPrismaAggregate = vi.fn().mockResolvedValue({ volume: 301 });
-
-    prismaMock.db.orm.public.Session.where.mockReturnValue({
-      aggregate: mockedPrismaAggregate,
-    });
+    shPrismaMock.aggregate.mockResolvedValueOnce({ volume: 301 });
 
     await expect(() => service.create(createSessionDtoMock)).rejects.toThrow(
       expect.objectContaining({
