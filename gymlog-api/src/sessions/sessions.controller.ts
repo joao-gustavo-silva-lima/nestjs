@@ -1,6 +1,7 @@
-import { Body, Controller, Post } from '@nestjs/common';
-import { SessionsService } from './sessions.service.js';
+import { Body, Controller, Get, Param, Post } from '@nestjs/common';
 import { CreateSessionDto } from './dtos/create-session.dto.js';
+import { SessionsService } from './sessions.service.js';
+import { QuerySessionsParamsDto } from './dtos/query-sessions.dto.js';
 
 @Controller('sessions')
 export class SessionsController {
@@ -9,5 +10,10 @@ export class SessionsController {
   @Post()
   create(@Body() createSessionDto: CreateSessionDto) {
     return this.sessionsService.create(createSessionDto);
+  }
+
+  @Get()
+  findAll(@Param() querySessionsParamsDto: QuerySessionsParamsDto) {
+    return this.sessionsService.findAll(querySessionsParamsDto);
   }
 }

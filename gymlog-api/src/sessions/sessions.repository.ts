@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateSessionInput } from './interfaces/create-session-input.interface.js';
 import { and } from '@prisma/orm-family-sql/orm-client';
+import { QuerySessionsFilter } from './interfaces/query-sessions-filter.interface.js';
 
 @Injectable()
 export class SessionsRepository {
@@ -9,6 +10,29 @@ export class SessionsRepository {
 
   create(createSessionInput: CreateSessionInput) {
     return this.prismaService.db.orm.public.Session.create(createSessionInput);
+  }
+
+  async findAll({ modality, page, limit }: QuerySessionsFilter) {
+    const offset = await this.prismaService.db.orm.public.Session.orderBy(
+      ({ createdAt }) => createdAt.desc(),
+    )
+      .where({
+        modality,
+      })
+      .limit(limit * (page - 1))
+      .all();
+
+    const last = offset[offset.length - 1];
+
+    return this.prismaService.db.orm.public.Session.orderBy(({ createdAt }) =>
+      createdAt.desc(),
+    )
+      .where({
+        modality,
+      })
+      .cursor(last ? { createdAt: last.createdAt } : {})
+      .limit(limit)
+      .all();
   }
 
   async findDailyVolume(date: Date, exceptId?: string) {

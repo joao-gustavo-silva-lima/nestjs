@@ -6,6 +6,7 @@ import {
 import { CreateSessionDto } from './dtos/create-session.dto.js';
 import { CreateSessionInput } from './interfaces/create-session-input.interface.js';
 import { SessionsRepository } from './sessions.repository.js';
+import { QuerySessionsParamsDto } from './dtos/query-sessions.dto.js';
 
 @Injectable()
 export class SessionsService {
@@ -23,13 +24,11 @@ export class SessionsService {
       trainingLoad,
     };
 
-    try {
-      return await this.sessionsRepository.create(input);
-    } catch (error) {
-      throw new ServiceUnavailableException(
-        'The internal database presented an error and the session registration could not succeed.',
-      );
-    }
+    return this.sessionsRepository.create(input);
+  }
+
+  async findAll(querySessionsDto: QuerySessionsParamsDto) {
+    return this.sessionsRepository.findAll(querySessionsDto);
   }
 
   private preventFuturePerformanceDate(date: Date) {
