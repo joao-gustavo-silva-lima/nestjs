@@ -1,8 +1,10 @@
-import { Body, Controller, Get, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, UseFilters } from '@nestjs/common';
 import { CreateSessionDto } from './dtos/create-session.dto.js';
-import { SessionsService } from './sessions.service.js';
 import { QuerySessionsParamsDto } from './dtos/query-sessions.dto.js';
+import { SessionsExceptionFilter } from './filters/sessions-exception.filter.js';
+import { SessionsService } from './sessions.service.js';
 
+@UseFilters(SessionsExceptionFilter)
 @Controller('sessions')
 export class SessionsController {
   constructor(private sessionsService: SessionsService) {}
