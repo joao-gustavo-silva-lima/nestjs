@@ -1,12 +1,11 @@
-import {
-  Injectable,
-  ServiceUnavailableException,
-  UnprocessableEntityException,
-} from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { CreateSessionDto } from './dtos/create-session.dto.js';
+import { QuerySessionsParamsDto } from './dtos/query-sessions.dto.js';
+import { SessionExceedsDailyVolumeError } from './errors/domain/session-exceeds-daily-volume.error.js';
+import { SessionInFutureError } from './errors/domain/session-in-future.error.js';
+import { SessionPhysiologicalIncoherenceError } from './errors/domain/session-physiological-incoherence.error.js';
 import { CreateSessionInput } from './interfaces/create-session-input.interface.js';
 import { SessionsRepository } from './sessions.repository.js';
-import { QuerySessionsParamsDto } from './dtos/query-sessions.dto.js';
 
 @Injectable()
 export class SessionsService {
@@ -38,9 +37,7 @@ export class SessionsService {
     const timeDifference = parsedTime - now;
 
     if (timeDifference > toleranceTime) {
-      throw new UnprocessableEntityException(
-        'performedAt must not be in the future.',
-      );
+      throw new SessionInFutureError();
     }
   }
 
@@ -56,17 +53,13 @@ export class SessionsService {
     const newVolume = (currentVolume ?? 0) + durationMinutes;
 
     if (newVolume > 300) {
-      throw new UnprocessableEntityException(
-        "The sum of all daily sessions' durantionMinutes must not exceed 300 minutes",
-      );
+      throw new SessionExceedsDailyVolumeError();
     }
   }
 
   private calculateTrainingLoad(intensity: number, duration: number) {
     if (intensity === 5 && duration > 90) {
-      throw new UnprocessableEntityException(
-        'durationMinutes must not exceed 90 minutes when intensity is 5.',
-      );
+      throw new SessionPhysiologicalIncoherenceError();
     }
 
     return intensity * duration;
