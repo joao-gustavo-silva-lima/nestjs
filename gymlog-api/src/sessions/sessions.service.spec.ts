@@ -9,21 +9,8 @@ import { SessionInFutureError } from './errors/domain/session-in-future.error.js
 import { SessionPhysiologicalIncoherenceError } from './errors/domain/session-physiological-incoherence.error.js';
 import { SessionsRepository } from './sessions.repository.js';
 import { SessionsService } from './sessions.service.js';
-
-const createSessionDtoMock: CreateSessionDto = {
-  modality: Modality.BOXING,
-  durationMinutes: 45,
-  intensity: 4,
-  performedAt: new Date(),
-  notes: '6 rounds de saco pesado + corda',
-};
-
-const sessionMock: Session = {
-  ...createSessionDtoMock,
-  id: randomUUID(),
-  trainingLoad: 50,
-  createdAt: new Date(),
-};
+import { sessionFixture } from './testing/fixtures/session.fixture.js';
+import { createSessionFixture } from './testing/fixtures/create-session.fixture.js';
 
 const prismaMock = {
   db: {
@@ -65,20 +52,20 @@ beforeEach(async () => {
 
 describe('create', () => {
   it('should return a Session object when the input data is valid and is created/persisted in database.', async () => {
-    shPrismaMock.create.mockResolvedValueOnce(sessionMock);
+    shPrismaMock.create.mockResolvedValueOnce(sessionFixture);
     shPrismaMock.aggregate.mockResolvedValueOnce({ volume: null });
 
-    const result = await service.create(createSessionDtoMock)!;
+    const result = await service.create(createSessionFixture)!;
 
     expect(shPrismaMock.create).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining(createSessionDtoMock),
+      expect.objectContaining(createSessionFixture),
     );
-    expect(result).toBe(sessionMock);
+    expect(result).toBe(sessionFixture);
   });
 
   it('should throw SessionInFutureError and not register session when performedAt is a date in future exceeding the tolerance of 5 minutes.', async () => {
     const createFutureSessionDtoMock: CreateSessionDto = {
-      ...createSessionDtoMock,
+      ...createSessionFixture,
       performedAt: new Date(Date.now() + 6 * 60 * 1000),
     };
 
@@ -90,7 +77,7 @@ describe('create', () => {
 
   it('should throw SessionPhysiologicalIncoherenceError and not register session when durationMinutes exceeds 90 minutes while intensity is 5.', async () => {
     const createIncoherentSessionDtoMock: CreateSessionDto = {
-      ...createSessionDtoMock,
+      ...createSessionFixture,
       durationMinutes: 91,
       intensity: 5,
     };
@@ -106,7 +93,7 @@ describe('create', () => {
   it("should throw SessionExceedsDailyVolumeError when attempt to register a session fails for the case where sum of all daily sessions' durationMinutes exceeds the limit of 300.", async () => {
     shPrismaMock.aggregate.mockResolvedValueOnce({ volume: 301 });
 
-    await expect(() => service.create(createSessionDtoMock)).rejects.toThrow(
+    await expect(() => service.create(createSessionFixture)).rejects.toThrow(
       SessionExceedsDailyVolumeError,
     );
     expect(shPrismaMock.create).not.toHaveBeenCalled();
@@ -115,17 +102,21 @@ describe('create', () => {
 
 describe('findAll', () => {
   it('should return all sessions delegating the query params DTO to the repository', async () => {
-    shPrismaMock.all.mockResolvedValue([sessionMock, sessionMock, sessionMock]);
+    shPrismaMock.all.mockResolvedValue([
+      sessionFixture,
+      sessionFixture,
+      sessionFixture,
+    ]);
 
     const queryParams: QuerySessionsParamsDto = {
-      modality: sessionMock.modality,
+      modality: sessionFixture.modality,
       limit: 10,
       page: 7,
     };
     const result = await service.findAll(queryParams);
 
     expect(Array.isArray(result)).toBeTruthy();
-    expect(result).toContain(sessionMock);
+    expect(result).toContain(sessionFixture);
     expect(shPrismaMock.where).toHaveBeenCalledWith(
       expect.objectContaining({
         modality: queryParams.modality,
