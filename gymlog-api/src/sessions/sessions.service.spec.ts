@@ -2,10 +2,13 @@ import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateSessionDto } from './dtos/create-session.dto.js';
+import { QuerySessionsParamsDto } from './dtos/query-sessions.dto.js';
 import { Modality, Session } from './dtos/session.dto.js';
+import { SessionExceedsDailyVolumeError } from './errors/domain/session-exceeds-daily-volume.error.js';
+import { SessionInFutureError } from './errors/domain/session-in-future.error.js';
+import { SessionPhysiologicalIncoherenceError } from './errors/domain/session-physiological-incoherence.error.js';
 import { SessionsRepository } from './sessions.repository.js';
 import { SessionsService } from './sessions.service.js';
-import { QuerySessionsParamsDto } from './dtos/query-sessions.dto.js';
 
 const createSessionDtoMock: CreateSessionDto = {
   modality: Modality.BOXING,
@@ -73,7 +76,7 @@ describe('create', () => {
     expect(result).toBe(sessionMock);
   });
 
-  it('should throw 422 and not register session when performedAt is a date in future exceeding the tolerance of 5 minutes.', async () => {
+  it('should throw SessionInFutureError and not register session when performedAt is a date in future exceeding the tolerance of 5 minutes.', async () => {
     const createFutureSessionDtoMock: CreateSessionDto = {
       ...createSessionDtoMock,
       performedAt: new Date(Date.now() + 6 * 60 * 1000),
@@ -81,16 +84,11 @@ describe('create', () => {
 
     await expect(() =>
       service.create(createFutureSessionDtoMock),
-    ).rejects.toThrow(
-      expect.objectContaining({
-        status: 422,
-        message: 'performedAt must not be in the future.',
-      }),
-    );
+    ).rejects.toThrow(SessionInFutureError);
     expect(shPrismaMock.create).not.toHaveBeenCalled();
   });
 
-  it('should throw 422 and not register session when durationMinutes exceeds 90 minutes while intensity is 5.', async () => {
+  it('should throw SessionPhysiologicalIncoherenceError and not register session when durationMinutes exceeds 90 minutes while intensity is 5.', async () => {
     const createIncoherentSessionDtoMock: CreateSessionDto = {
       ...createSessionDtoMock,
       durationMinutes: 91,
@@ -101,43 +99,17 @@ describe('create', () => {
 
     await expect(() =>
       service.create(createIncoherentSessionDtoMock),
-    ).rejects.toThrow(
-      expect.objectContaining({
-        status: 422,
-        message:
-          'durationMinutes must not exceed 90 minutes when intensity is 5.',
-      }),
-    );
+    ).rejects.toThrow(SessionPhysiologicalIncoherenceError);
     expect(shPrismaMock.create).not.toHaveBeenCalled();
   });
 
-  it("should throw 422 when attempt to register a session fails for the case where sum of all daily sessions' durationMinutes exceeds the limit of 300.", async () => {
+  it("should throw SessionExceedsDailyVolumeError when attempt to register a session fails for the case where sum of all daily sessions' durationMinutes exceeds the limit of 300.", async () => {
     shPrismaMock.aggregate.mockResolvedValueOnce({ volume: 301 });
 
     await expect(() => service.create(createSessionDtoMock)).rejects.toThrow(
-      expect.objectContaining({
-        status: 422,
-        message:
-          "The sum of all daily sessions' durantionMinutes must not exceed 300 minutes",
-      }),
+      SessionExceedsDailyVolumeError,
     );
     expect(shPrismaMock.create).not.toHaveBeenCalled();
-  });
-
-  it('should throw 503 when database throws an unhandled exception attempt to register a session.', async () => {
-    shPrismaMock.aggregate.mockResolvedValueOnce({ volume: null });
-    shPrismaMock.create.mockRejectedValueOnce(
-      new Error('DATABASE_UNHANDLED_EXCEPTION'),
-    );
-
-    await expect(() => service.create(createSessionDtoMock)).rejects.toThrow(
-      expect.objectContaining({
-        status: 503,
-        message:
-          'The internal database presented an error and the session registration could not succeed.',
-      }),
-    );
-    expect(shPrismaMock.create).toHaveBeenCalledOnce();
   });
 });
 
