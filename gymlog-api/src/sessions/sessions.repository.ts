@@ -47,6 +47,10 @@ export class SessionsRepository {
     );
   }
 
+  async remove(id: string) {
+    await this.prismaService.db.orm.public.Session.whereUnique({ id }).delete();
+  }
+
   async findDailyVolume(date: Date, exceptId?: string) {
     const startOfDay = new Date(date);
     startOfDay.setHours(0, 0, 0, 0);

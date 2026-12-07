@@ -79,6 +79,13 @@ export class SessionsService {
     return this.sessionsRepository.update(id, input);
   }
 
+  async remove(id: string) {
+    const { performedAt } = await this.findOne(id);
+
+    this.applyOldMutationConstraint('DELETE', performedAt);
+    await this.sessionsRepository.remove(id);
+  }
+
   private applyFutureDateConstraint(date: Date) {
     const now = new Date().getTime();
     const parsedTime = date.getTime();

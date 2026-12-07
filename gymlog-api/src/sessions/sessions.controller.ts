@@ -1,7 +1,10 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -41,5 +44,11 @@ export class SessionsController {
     @Body() updateSessionDto: UpdateSessionDto,
   ) {
     return this.sessionsService.update(id, updateSessionDto);
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async remove(@Param('id', ParseUUIDPipe) id: string) {
+    await this.sessionsService.remove(id);
   }
 }
