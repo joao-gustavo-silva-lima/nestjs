@@ -7,6 +7,8 @@ import { SessionsModule } from './sessions.module.js';
 import { createSessionFixture } from './testing/fixtures/create-session.fixture.js';
 import { sessionResponseFixture } from './testing/fixtures/session-response.fixture.js';
 import { sessionFixture } from './testing/fixtures/session.fixture.js';
+import { createSessionInputFixture } from './testing/fixtures/create-session-input.fixture.js';
+import { QuerySessionsParamsDto } from './dtos/query-sessions.dto.js';
 
 let app: INestApplication;
 
@@ -42,6 +44,35 @@ describe('POST /sessions', () => {
 
     expect(persistedData).not.toBeNull();
     expect(persistedData).toStrictEqual(sessionFixture);
+  });
+});
+
+describe('GET /sessions', () => {
+  it('should filter sessions by modality and return the paginated result', async () => {
+    await db.orm.public.Session.createAll(
+      Array.from({ length: 10 }, () => createSessionInputFixture),
+    );
+
+    const queryParams: QuerySessionsParamsDto = {
+      modality: createSessionInputFixture.modality,
+      limit: 3,
+      page: 2,
+    };
+
+    const response = await request(app.getHttpServer())
+      .get(`/sessions`)
+      .query(queryParams);
+
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({
+      data: expect.arrayContaining([sessionResponseFixture]),
+      meta: {
+        page: queryParams.page,
+        limit: queryParams.limit,
+        total: 10,
+      },
+    });
+    expect(response.body.data.length).toBeLessThanOrEqual(queryParams.limit!);
   });
 });
 

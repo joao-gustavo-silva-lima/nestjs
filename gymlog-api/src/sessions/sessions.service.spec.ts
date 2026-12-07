@@ -18,10 +18,11 @@ const prismaMock = {
       public: {
         Session: {
           all: vi.fn().mockReturnThis(),
+          count: vi.fn().mockReturnThis(),
           limit: vi.fn().mockReturnThis(),
           where: vi.fn().mockReturnThis(),
           create: vi.fn().mockReturnThis(),
-          cursor: vi.fn().mockReturnThis(),
+          offset: vi.fn().mockReturnThis(),
           orderBy: vi.fn().mockReturnThis(),
           aggregate: vi.fn().mockReturnThis(),
         },
@@ -110,13 +111,19 @@ describe('findAll', () => {
 
     const queryParams: QuerySessionsParamsDto = {
       modality: sessionFixture.modality,
-      limit: 10,
-      page: 7,
+      limit: 3,
+      page: 2,
     };
     const result = await service.findAll(queryParams);
 
-    expect(Array.isArray(result)).toBeTruthy();
-    expect(result).toContain(sessionFixture);
+    expect(result).toMatchObject({
+      data: expect.arrayContaining([sessionFixture]),
+      meta: {
+        page: queryParams.page,
+        limit: queryParams.limit,
+      },
+    });
+
     expect(shPrismaMock.where).toHaveBeenCalledWith(
       expect.objectContaining({
         modality: queryParams.modality,
