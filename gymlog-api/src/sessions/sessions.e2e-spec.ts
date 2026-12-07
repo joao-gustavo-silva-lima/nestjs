@@ -288,6 +288,56 @@ describe('PATCH /sessions/:id', () => {
   });
 });
 
+describe('DELETE /sessions/:id', () => {
+  it('should delete the session and respond with no content', async () => {
+    const session = await db.orm.public.Session.create(
+      createSessionInputFixture,
+    );
+
+    const response = await request(app.getHttpServer()).delete(
+      `/sessions/${session.id}`,
+    );
+
+    expect(response.status).toBe(204);
+    expect(response.text).toBe('');
+
+    const deletedSession = await db.orm.public.Session.whereUnique({
+      id: session.id,
+    }).first();
+
+    expect(deletedSession).toBeNull();
+  });
+
+  it('should respond with 404 when the session does not exist', async () => {
+    const id = randomUUID();
+
+    const response = await request(app.getHttpServer()).delete(
+      `/sessions/${id}`,
+    );
+
+    expect(response.status).toBe(404);
+    expect(response.body.message).toBe(
+      `A session with id "${id}" was not found.`,
+    );
+  });
+
+  it('should respond with 422 when the session is older than seven days', async () => {
+    const oldSession = await db.orm.public.Session.create({
+      ...createSessionInputFixture,
+      performedAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000),
+    });
+
+    const response = await request(app.getHttpServer()).delete(
+      `/sessions/${oldSession.id}`,
+    );
+
+    expect(response.status).toBe(422);
+    expect(response.body.message).toBe(
+      new SessionTooOldForMutationError('DELETE').message,
+    );
+  });
+});
+
 afterAll(async () => {
   await app.close();
 });

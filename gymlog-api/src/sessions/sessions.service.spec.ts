@@ -27,6 +27,7 @@ const prismaMock = {
           create: vi.fn().mockReturnThis(),
           update: vi.fn().mockReturnThis(),
           offset: vi.fn().mockReturnThis(),
+          delete: vi.fn().mockReturnThis(),
           orderBy: vi.fn().mockReturnThis(),
           aggregate: vi.fn().mockReturnThis(),
           whereUnique: vi.fn().mockReturnThis(),
@@ -266,5 +267,40 @@ describe('update', () => {
         notes: 'Updated Notes',
       }),
     ).rejects.toThrow(expect.objectContaining(expectedError));
+  });
+});
+
+describe('remove', () => {
+  it('should remove persisted session from database', async () => {
+    shPrismaMock.first.mockResolvedValueOnce(sessionFixture);
+
+    await service.remove('session-id');
+
+    expect(shPrismaMock.delete).toHaveBeenCalledOnce();
+  });
+
+  it('should throw SessionNotFoundError when no session matches the Id', async () => {
+    shPrismaMock.first.mockResolvedValueOnce(null);
+
+    await expect(() => service.remove('session-id')).rejects.toThrow(
+      SessionNotFoundError,
+    );
+
+    expect(shPrismaMock.delete).not.toHaveBeenCalled();
+  });
+
+  it('should throw SessionTooOldForMutationError in attempt to delete an old session performed more than 7 days ago', async () => {
+    const expectedError = new SessionTooOldForMutationError('DELETE');
+
+    shPrismaMock.first.mockResolvedValueOnce({
+      ...sessionFixture,
+      id: 'session-id',
+      trainingLoad: 75,
+      performedAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000),
+    });
+
+    await expect(() => service.remove('session-id')).rejects.toThrow(
+      expect.objectContaining(expectedError),
+    );
   });
 });
