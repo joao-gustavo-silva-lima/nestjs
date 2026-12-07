@@ -11,6 +11,7 @@ import { createSessionInputFixture } from './testing/fixtures/create-session-inp
 import { createSessionFixture } from './testing/fixtures/create-session.fixture.js';
 import { sessionResponseFixture } from './testing/fixtures/session-response.fixture.js';
 import { sessionFixture } from './testing/fixtures/session.fixture.js';
+import { SessionTooOldForMutationError } from './errors/domain/session-too-old-for-mutation.error.js';
 
 let app: INestApplication;
 
@@ -266,6 +267,23 @@ describe('PATCH /sessions/:id', () => {
     expect(response.status).toBe(422);
     expect(response.body.message).toBe(
       'durationMinutes must not exceed 90 minutes when intensity is 5.',
+    );
+  });
+
+  it('should throw 422 in attempt to update an old session performed more than 7 days ago', async () => {
+    const oldSession = await db.orm.public.Session.create({
+      ...createSessionInputFixture,
+      performedAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000),
+    });
+
+    const response = await request(app.getHttpServer())
+      .patch(`/sessions/${oldSession}`)
+      .set('Content-Type', 'application/json')
+      .send({ notes: 'Updated Notes' });
+
+    expect(response.status).toBe(422);
+    expect(response.body.message).toBe(
+      new SessionTooOldForMutationError('UPDATE').code,
     );
   });
 });

@@ -12,6 +12,7 @@ import { SessionsService } from './sessions.service.js';
 import { sessionFixture } from './testing/fixtures/session.fixture.js';
 import { createSessionFixture } from './testing/fixtures/create-session.fixture.js';
 import { SessionNotFoundError } from './errors/domain/session-not-found.error.js';
+import { SessionTooOldForMutationError } from './errors/domain/session-too-old-for-mutation.error.js';
 
 const prismaMock = {
   db: {
@@ -248,5 +249,22 @@ describe('update', () => {
     ).rejects.toThrow(SessionPhysiologicalIncoherenceError);
 
     expect(shPrismaMock.update).not.toHaveBeenCalled();
+  });
+
+  it('should throw SessionTooOldForMutationError in attempt to update an old session performed more than 7 days ago', async () => {
+    const expectedError = new SessionTooOldForMutationError('UPDATE');
+
+    shPrismaMock.first.mockResolvedValueOnce({
+      ...sessionFixture,
+      id: 'session-id',
+      trainingLoad: 75,
+      createdAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000),
+    });
+
+    await expect(() =>
+      service.update('session-id', {
+        notes: 'Updated Notes',
+      }),
+    ).rejects.toThrow(expect.objectContaining(expectedError));
   });
 });
