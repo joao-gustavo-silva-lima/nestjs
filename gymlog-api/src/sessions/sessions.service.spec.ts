@@ -11,6 +11,7 @@ import { SessionsRepository } from './sessions.repository.js';
 import { SessionsService } from './sessions.service.js';
 import { sessionFixture } from './testing/fixtures/session.fixture.js';
 import { createSessionFixture } from './testing/fixtures/create-session.fixture.js';
+import { SessionNotFoundError } from './errors/domain/session-not-found.error.js';
 
 const prismaMock = {
   db: {
@@ -21,10 +22,12 @@ const prismaMock = {
           count: vi.fn().mockReturnThis(),
           limit: vi.fn().mockReturnThis(),
           where: vi.fn().mockReturnThis(),
+          first: vi.fn().mockReturnThis(),
           create: vi.fn().mockReturnThis(),
           offset: vi.fn().mockReturnThis(),
           orderBy: vi.fn().mockReturnThis(),
           aggregate: vi.fn().mockReturnThis(),
+          whereUnique: vi.fn().mockReturnThis(),
         },
       },
     },
@@ -132,5 +135,30 @@ describe('findAll', () => {
     expect(shPrismaMock.limit).toHaveBeenCalledWith(queryParams.limit);
 
     shPrismaMock.all.mockReset();
+  });
+});
+
+describe('findOne', () => {
+  it('should return one session matching the Id', async () => {
+    shPrismaMock.first.mockResolvedValueOnce(sessionFixture);
+
+    const session = await service.findOne('session-id');
+
+    expect(session).toBe(sessionFixture);
+    expect(shPrismaMock.whereUnique).toHaveBeenCalledExactlyOnceWith({
+      id: 'session-id',
+    });
+  });
+
+  it('shoudl throw when session matching the Id is not found', async () => {
+    shPrismaMock.first.mockResolvedValueOnce(null);
+
+    await expect(() => service.findOne('session-id')).rejects.toThrow(
+      SessionNotFoundError,
+    );
+
+    expect(shPrismaMock.whereUnique).toHaveBeenCalledExactlyOnceWith({
+      id: 'session-id',
+    });
   });
 });

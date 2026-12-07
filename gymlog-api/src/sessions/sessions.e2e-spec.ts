@@ -9,6 +9,8 @@ import { sessionResponseFixture } from './testing/fixtures/session-response.fixt
 import { sessionFixture } from './testing/fixtures/session.fixture.js';
 import { createSessionInputFixture } from './testing/fixtures/create-session-input.fixture.js';
 import { QuerySessionsParamsDto } from './dtos/query-sessions.dto.js';
+import { Session } from './dtos/session.dto.js';
+import { randomUUID } from 'node:crypto';
 
 let app: INestApplication;
 
@@ -73,6 +75,35 @@ describe('GET /sessions', () => {
       },
     });
     expect(response.body.data.length).toBeLessThanOrEqual(queryParams.limit!);
+  });
+});
+
+describe('GET /sessions/:id', () => {
+  it('should retrieve one session data', async () => {
+    const session = await db.orm.public.Session.create(
+      createSessionInputFixture,
+    );
+
+    const response = await request(app.getHttpServer()).get(
+      `/sessions/${session.id}`,
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.body).toStrictEqual(sessionResponseFixture);
+    expect(response.body.id).toBe(session.id);
+  });
+
+  it('should throw 404 when session is not found', async () => {
+    const randomId = randomUUID();
+
+    const response = await request(app.getHttpServer()).get(
+      `/sessions/${randomId}`,
+    );
+
+    expect(response.status).toBe(404);
+    expect(response.body.message).toBe(
+      `A session with id "${randomId}" was not found.`,
+    );
   });
 });
 
