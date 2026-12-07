@@ -1,5 +1,6 @@
 import { Transform } from 'class-transformer';
 import {
+  IsDate,
   IsEnum,
   IsInt,
   IsISO8601,
@@ -39,14 +40,16 @@ export class Session {
   @IsNumber()
   readonly trainingLoad: number;
 
-  @IsISO8601({ strict: true })
   @Transform(({ value }) => new Date(value))
+  @IsDate()
   readonly performedAt: Date;
 
+  @Transform(({ value }) =>
+    value ? (typeof value === 'string' ? value.trim() : null) : null,
+  )
   @IsOptional()
   @IsString()
   @MaxLength(300)
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : null))
   readonly notes: string | null;
 
   @IsISO8601()

@@ -1,8 +1,12 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import { configureApp } from '../common/config/configure-app.js';
 import { db } from '../prisma/db.js';
 import { SessionsModule } from './sessions.module.js';
-import request from 'supertest';
+import { createSessionFixture } from './testing/fixtures/create-session.fixture.js';
+import { sessionResponseFixture } from './testing/fixtures/session-response.fixture.js';
+import { sessionFixture } from './testing/fixtures/session.fixture.js';
 
 let app: INestApplication;
 
@@ -12,6 +16,9 @@ beforeAll(async () => {
   }).compile();
 
   app = module.createNestApplication();
+
+  configureApp(app);
+
   await app.init();
 });
 
@@ -20,7 +27,22 @@ beforeEach(async () => {
 });
 
 describe('POST /sessions', () => {
-  it('', () => {});
+  it('should persist the session data and respond with the session object', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/sessions')
+      .set('Content-Type', 'application/json')
+      .send(createSessionFixture);
+
+    expect(response.status).toBe(201);
+    expect(response.body).toStrictEqual(sessionResponseFixture);
+
+    const persistedData = await db.orm.public.Session.whereUnique({
+      id: response.body.id,
+    }).first();
+
+    expect(persistedData).not.toBeNull();
+    expect(persistedData).toStrictEqual(sessionFixture);
+  });
 });
 
 afterAll(async () => {
