@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateSessionInput } from './interfaces/create-session-input.interface.js';
 import { and } from '@prisma/orm-family-sql/orm-client';
 import { QuerySessionsFilter } from './interfaces/query-sessions-filter.interface.js';
+import { UpdateSessionInput } from './interfaces/update-session-input.interface.js';
 
 @Injectable()
 export class SessionsRepository {
@@ -38,6 +39,12 @@ export class SessionsRepository {
 
   findOne(id: string) {
     return this.prismaService.db.orm.public.Session.whereUnique({ id }).first();
+  }
+
+  update(id: string, updateSessionInput: UpdateSessionInput) {
+    return this.prismaService.db.orm.public.Session.whereUnique({ id }).update(
+      updateSessionInput,
+    );
   }
 
   async findDailyVolume(date: Date, exceptId?: string) {

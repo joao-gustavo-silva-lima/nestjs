@@ -7,6 +7,8 @@ import { SessionNotFoundError } from './errors/domain/session-not-found.error.js
 import { SessionPhysiologicalIncoherenceError } from './errors/domain/session-physiological-incoherence.error.js';
 import { CreateSessionInput } from './interfaces/create-session-input.interface.js';
 import { SessionsRepository } from './sessions.repository.js';
+import { UpdateSessionDto } from './dtos/update-session.dto.js';
+import { UpdateSessionInput } from './interfaces/update-session-input.interface.js';
 
 @Injectable()
 export class SessionsService {
@@ -27,7 +29,7 @@ export class SessionsService {
     return this.sessionsRepository.create(input);
   }
 
-  async findAll(querySessionsDto: QuerySessionsParamsDto) {
+  findAll(querySessionsDto: QuerySessionsParamsDto) {
     return this.sessionsRepository.findAll(querySessionsDto);
   }
 
@@ -39,6 +41,38 @@ export class SessionsService {
     }
 
     return session;
+  }
+
+  async update(id: string, updateSessionDto: UpdateSessionDto) {
+    const session = await this.findOne(id);
+
+    if (updateSessionDto.performedAt) {
+      this.preventFuturePerformanceDate(updateSessionDto.performedAt);
+    }
+
+    if (updateSessionDto.durationMinutes) {
+      await this.applyDailyVolumeConstraint(
+        updateSessionDto.performedAt ?? session.performedAt,
+        updateSessionDto.durationMinutes,
+        session.id,
+      );
+    }
+
+    let trainingLoad: number | undefined = undefined;
+
+    if (updateSessionDto.durationMinutes || updateSessionDto.intensity) {
+      trainingLoad = this.calculateTrainingLoad(
+        updateSessionDto.intensity ?? session.intensity,
+        updateSessionDto.durationMinutes ?? session.durationMinutes,
+      );
+    }
+
+    const input: UpdateSessionInput = {
+      ...updateSessionDto,
+      ...(trainingLoad ? { trainingLoad } : {}),
+    };
+
+    return this.sessionsRepository.update(id, input);
   }
 
   private preventFuturePerformanceDate(date: Date) {
