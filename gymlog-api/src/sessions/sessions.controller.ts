@@ -1,4 +1,13 @@
-import { Body, Controller, Get, Post, Query, UseFilters } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  UseFilters,
+} from '@nestjs/common';
 import { CreateSessionDto } from './dtos/create-session.dto.js';
 import { QuerySessionsParamsDto } from './dtos/query-sessions.dto.js';
 import { SessionsExceptionFilter } from './filters/sessions-exception.filter.js';
@@ -17,5 +26,10 @@ export class SessionsController {
   @Get()
   findAll(@Query() querySessionsParamsDto: QuerySessionsParamsDto) {
     return this.sessionsService.findAll(querySessionsParamsDto);
+  }
+
+  @Get(':id')
+  findOne(@Param('id', ParseUUIDPipe) id: string) {
+    return this.sessionsService.findOne(id);
   }
 }
