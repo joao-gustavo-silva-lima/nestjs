@@ -3,10 +3,12 @@ import { SessionExceedsDailyVolumeError } from '../errors/domain/session-exceeds
 import { SessionInFutureError } from '../errors/domain/session-in-future.error.js';
 import { SessionNotFoundError } from '../errors/domain/session-not-found.error.js';
 import { SessionPhysiologicalIncoherenceError } from '../errors/domain/session-physiological-incoherence.error.js';
+import { SessionTooOldForMutationError } from '../errors/domain/session-too-old-for-mutation.error.js';
 
 @Catch(
   SessionInFutureError,
   SessionNotFoundError,
+  SessionTooOldForMutationError,
   SessionExceedsDailyVolumeError,
   SessionPhysiologicalIncoherenceError,
 )
@@ -14,6 +16,7 @@ export class SessionsExceptionFilter implements ExceptionFilter {
   private readonly mappedStatus = new Map<Function, number>([
     [SessionInFutureError, 422],
     [SessionNotFoundError, 404],
+    [SessionTooOldForMutationError, 422],
     [SessionExceedsDailyVolumeError, 422],
     [SessionPhysiologicalIncoherenceError, 422],
   ]);

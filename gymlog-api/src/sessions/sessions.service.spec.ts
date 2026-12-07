@@ -258,7 +258,7 @@ describe('update', () => {
       ...sessionFixture,
       id: 'session-id',
       trainingLoad: 75,
-      createdAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000),
+      performedAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000),
     });
 
     await expect(() =>

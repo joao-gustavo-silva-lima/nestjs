@@ -9,6 +9,7 @@ import { CreateSessionInput } from './interfaces/create-session-input.interface.
 import { SessionsRepository } from './sessions.repository.js';
 import { UpdateSessionDto } from './dtos/update-session.dto.js';
 import { UpdateSessionInput } from './interfaces/update-session-input.interface.js';
+import { SessionTooOldForMutationError } from './errors/domain/session-too-old-for-mutation.error.js';
 
 @Injectable()
 export class SessionsService {
@@ -17,7 +18,7 @@ export class SessionsService {
   async create(createSessionDto: CreateSessionDto) {
     const { intensity, durationMinutes, performedAt } = createSessionDto;
 
-    this.preventFuturePerformanceDate(performedAt);
+    this.applyFutureDateConstraint(performedAt);
     await this.applyDailyVolumeConstraint(performedAt, durationMinutes);
 
     const trainingLoad = this.calculateTrainingLoad(intensity, durationMinutes);
@@ -46,9 +47,12 @@ export class SessionsService {
   async update(id: string, updateSessionDto: UpdateSessionDto) {
     const session = await this.findOne(id);
 
-    if (updateSessionDto.performedAt) {
-      this.preventFuturePerformanceDate(updateSessionDto.performedAt);
-    }
+    this.applyOldMutationConstraint('UPDATE', session.performedAt);
+
+    if (session.performedAt)
+      if (updateSessionDto.performedAt) {
+        this.applyFutureDateConstraint(updateSessionDto.performedAt);
+      }
 
     if (updateSessionDto.durationMinutes) {
       await this.applyDailyVolumeConstraint(
@@ -75,7 +79,7 @@ export class SessionsService {
     return this.sessionsRepository.update(id, input);
   }
 
-  private preventFuturePerformanceDate(date: Date) {
+  private applyFutureDateConstraint(date: Date) {
     const now = new Date().getTime();
     const parsedTime = date.getTime();
     const toleranceTime = 5 * 60 * 1000;
@@ -99,6 +103,18 @@ export class SessionsService {
 
     if (newVolume > 300) {
       throw new SessionExceedsDailyVolumeError();
+    }
+  }
+
+  private applyOldMutationConstraint(
+    mutation: 'UPDATE' | 'DELETE',
+    performedAt: Date,
+  ) {
+    if (
+      performedAt.getTime() <
+      new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).getTime()
+    ) {
+      throw new SessionTooOldForMutationError(mutation);
     }
   }
 

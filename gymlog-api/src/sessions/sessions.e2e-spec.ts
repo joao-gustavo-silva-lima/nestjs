@@ -277,13 +277,13 @@ describe('PATCH /sessions/:id', () => {
     });
 
     const response = await request(app.getHttpServer())
-      .patch(`/sessions/${oldSession}`)
+      .patch(`/sessions/${oldSession.id}`)
       .set('Content-Type', 'application/json')
       .send({ notes: 'Updated Notes' });
 
     expect(response.status).toBe(422);
     expect(response.body.message).toBe(
-      new SessionTooOldForMutationError('UPDATE').code,
+      new SessionTooOldForMutationError('UPDATE').message,
     );
   });
 });
