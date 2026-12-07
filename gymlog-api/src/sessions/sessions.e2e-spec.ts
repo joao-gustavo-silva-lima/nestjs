@@ -1,17 +1,16 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { configureApp } from '../common/config/configure-app.js';
 import { db } from '../prisma/db.js';
+import { QuerySessionsParamsDto } from './dtos/query-sessions.dto.js';
+import { UpdateSessionDto } from './dtos/update-session.dto.js';
 import { SessionsModule } from './sessions.module.js';
+import { createSessionInputFixture } from './testing/fixtures/create-session-input.fixture.js';
 import { createSessionFixture } from './testing/fixtures/create-session.fixture.js';
 import { sessionResponseFixture } from './testing/fixtures/session-response.fixture.js';
 import { sessionFixture } from './testing/fixtures/session.fixture.js';
-import { createSessionInputFixture } from './testing/fixtures/create-session-input.fixture.js';
-import { QuerySessionsParamsDto } from './dtos/query-sessions.dto.js';
-import { Session } from './dtos/session.dto.js';
-import { randomUUID } from 'node:crypto';
-import { UpdateSessionDto } from './dtos/update-session.dto.js';
 
 let app: INestApplication;
 
@@ -47,6 +46,65 @@ describe('POST /sessions', () => {
 
     expect(persistedData).not.toBeNull();
     expect(persistedData).toStrictEqual(sessionFixture);
+  });
+
+  it('should respond with 422 when performedAt exceeds the future tolerance', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/sessions')
+      .send({
+        ...createSessionFixture,
+        performedAt: new Date(Date.now() + 6 * 60 * 1000).toISOString(),
+      });
+
+    expect(response.status).toBe(422);
+    expect(response.body.message).toBe(
+      'performedAt must not be in the future.',
+    );
+  });
+
+  it('should respond with 422 when the daily volume limit is exceeded', async () => {
+    await db.orm.public.Session.createAll(
+      Array.from({ length: 2 }, () => ({
+        ...createSessionInputFixture,
+        durationMinutes: 130,
+        trainingLoad: 520,
+      })),
+    );
+
+    const response = await request(app.getHttpServer())
+      .post('/sessions')
+      .send(createSessionFixture);
+
+    expect(response.status).toBe(422);
+    expect(response.body.message).toBe(
+      "The sum of all daily sessions' durantionMinutes must not exceed 300 minutes",
+    );
+  });
+
+  it('should respond with 422 when intensity 5 is combined with a duration over 90 minutes', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/sessions')
+      .send({
+        ...createSessionFixture,
+        durationMinutes: 91,
+        intensity: 5,
+      });
+
+    expect(response.status).toBe(422);
+    expect(response.body.message).toBe(
+      'durationMinutes must not exceed 90 minutes when intensity is 5.',
+    );
+  });
+
+  it('should respond with 400 when the request body contains an invalid duration', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/sessions')
+      .send({
+        ...createSessionFixture,
+        durationMinutes: 9,
+      });
+
+    expect(response.status).toBe(400);
   });
 });
 
