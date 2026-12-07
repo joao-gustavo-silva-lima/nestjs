@@ -40,6 +40,7 @@ lerna-debug.log*
 
 # dotenv environment variable files
 config/
+!src/**/config/
 config/.env*
 .env
 .env.development.local
