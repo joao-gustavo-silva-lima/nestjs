@@ -13,26 +13,27 @@ export class SessionsRepository {
   }
 
   async findAll({ modality, page, limit }: QuerySessionsFilter) {
-    const offset = await this.prismaService.db.orm.public.Session.orderBy(
-      ({ createdAt }) => createdAt.desc(),
-    )
-      .where({
-        modality,
-      })
-      .limit(limit * (page - 1))
-      .all();
-
-    const last = offset[offset.length - 1];
-
-    return this.prismaService.db.orm.public.Session.orderBy(({ createdAt }) =>
-      createdAt.desc(),
-    )
-      .where({
-        modality,
-      })
-      .cursor(last ? { createdAt: last.createdAt } : {})
+    const all = await this.prismaService.db.orm.public.Session.where({
+      ...(modality ? { modality } : {}),
+    })
+      .orderBy(({ createdAt }) => createdAt.desc())
+      .orderBy(({ id }) => id.desc())
+      .offset(limit * (page - 1))
       .limit(limit)
       .all();
+
+    const { total } = await this.prismaService.db.orm.public.Session.where({
+      ...(modality ? { modality } : {}),
+    }).aggregate((s) => ({ total: s.count() }));
+
+    return {
+      data: all,
+      meta: {
+        page,
+        limit,
+        total,
+      },
+    };
   }
 
   async findDailyVolume(date: Date, exceptId?: string) {
