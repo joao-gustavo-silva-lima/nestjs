@@ -24,6 +24,7 @@ const prismaMock = {
           where: vi.fn().mockReturnThis(),
           first: vi.fn().mockReturnThis(),
           create: vi.fn().mockReturnThis(),
+          update: vi.fn().mockReturnThis(),
           offset: vi.fn().mockReturnThis(),
           orderBy: vi.fn().mockReturnThis(),
           aggregate: vi.fn().mockReturnThis(),
@@ -160,5 +161,92 @@ describe('findOne', () => {
     expect(shPrismaMock.whereUnique).toHaveBeenCalledExactlyOnceWith({
       id: 'session-id',
     });
+  });
+});
+
+describe('update', () => {
+  it('should return the updated session and recalculate trainingLoad when duration and intensity change', async () => {
+    const existingSession = {
+      ...sessionFixture,
+      id: 'session-id',
+      durationMinutes: 45,
+      intensity: 4,
+    };
+    const updatedSession = {
+      ...existingSession,
+      durationMinutes: 50,
+      intensity: 3,
+      trainingLoad: 150,
+    };
+    shPrismaMock.first.mockResolvedValueOnce(existingSession);
+    shPrismaMock.update.mockResolvedValueOnce(updatedSession);
+    shPrismaMock.aggregate.mockResolvedValueOnce({ volume: 60 });
+
+    const result = await service.update('session-id', {
+      durationMinutes: 50,
+      intensity: 3,
+    });
+
+    expect(result).toBe(updatedSession);
+    expect(shPrismaMock.update).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        durationMinutes: 50,
+        intensity: 3,
+        trainingLoad: 150,
+      }),
+    );
+  });
+
+  it('should throw SessionNotFoundError when no session matches the Id', async () => {
+    shPrismaMock.first.mockResolvedValueOnce(null);
+
+    await expect(() =>
+      service.update('session-id', { notes: 'Updated notes' }),
+    ).rejects.toThrow(SessionNotFoundError);
+
+    expect(shPrismaMock.update).not.toHaveBeenCalled();
+  });
+
+  it('should throw SessionInFutureError and not update the session when performedAt exceeds the future tolerance', async () => {
+    shPrismaMock.first.mockResolvedValueOnce({
+      ...sessionFixture,
+      id: 'session-id',
+    });
+
+    await expect(() =>
+      service.update('session-id', {
+        performedAt: new Date(Date.now() + 6 * 60 * 1000),
+      }),
+    ).rejects.toThrow(SessionInFutureError);
+
+    expect(shPrismaMock.update).not.toHaveBeenCalled();
+  });
+
+  it('should throw SessionExceedsDailyVolumeError when the updated duration exceeds the daily limit', async () => {
+    shPrismaMock.first.mockResolvedValueOnce({
+      ...sessionFixture,
+      id: 'session-id',
+    });
+    shPrismaMock.aggregate.mockResolvedValueOnce({ volume: 260 });
+
+    await expect(() =>
+      service.update('session-id', { durationMinutes: 45 }),
+    ).rejects.toThrow(SessionExceedsDailyVolumeError);
+
+    expect(shPrismaMock.update).not.toHaveBeenCalled();
+  });
+
+  it('should throw SessionPhysiologicalIncoherenceError when intensity is 5 and duration exceeds 90 minutes', async () => {
+    shPrismaMock.first.mockResolvedValueOnce({
+      ...sessionFixture,
+      id: 'session-id',
+    });
+    shPrismaMock.aggregate.mockResolvedValueOnce({ volume: 0 });
+
+    await expect(() =>
+      service.update('session-id', { durationMinutes: 91, intensity: 5 }),
+    ).rejects.toThrow(SessionPhysiologicalIncoherenceError);
+
+    expect(shPrismaMock.update).not.toHaveBeenCalled();
   });
 });

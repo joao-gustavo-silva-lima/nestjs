@@ -11,6 +11,7 @@ import { createSessionInputFixture } from './testing/fixtures/create-session-inp
 import { QuerySessionsParamsDto } from './dtos/query-sessions.dto.js';
 import { Session } from './dtos/session.dto.js';
 import { randomUUID } from 'node:crypto';
+import { UpdateSessionDto } from './dtos/update-session.dto.js';
 
 let app: INestApplication;
 
@@ -103,6 +104,110 @@ describe('GET /sessions/:id', () => {
     expect(response.status).toBe(404);
     expect(response.body.message).toBe(
       `A session with id "${randomId}" was not found.`,
+    );
+  });
+});
+
+describe('PATCH /sessions/:id', () => {
+  it('should update the session data, recalculate trainingLoad, and persist the changes', async () => {
+    const session = await db.orm.public.Session.create(
+      createSessionInputFixture,
+    );
+
+    const updateSessionDto: UpdateSessionDto = {
+      durationMinutes: 60,
+      intensity: 3,
+      notes: 'Updated session notes',
+    };
+
+    const response = await request(app.getHttpServer())
+      .patch(`/sessions/${session.id}`)
+      .set('Content-Type', 'application/json')
+      .send(updateSessionDto);
+
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({
+      ...sessionResponseFixture,
+      ...updateSessionDto,
+      trainingLoad: 180,
+      id: session.id,
+    });
+
+    const persistedSession = await db.orm.public.Session.whereUnique({
+      id: session.id,
+    }).first();
+
+    expect(persistedSession).toMatchObject({
+      ...session,
+      ...updateSessionDto,
+      trainingLoad: 180,
+    });
+  });
+
+  it('should respond with 404 when the session does not exist', async () => {
+    const id = randomUUID();
+
+    const response = await request(app.getHttpServer())
+      .patch(`/sessions/${id}`)
+      .send({ notes: 'Updated session notes' });
+
+    expect(response.status).toBe(404);
+    expect(response.body.message).toBe(
+      `A session with id "${id}" was not found.`,
+    );
+  });
+
+  it('should respond with 422 when performedAt exceeds the future tolerance', async () => {
+    const session = await db.orm.public.Session.create(
+      createSessionInputFixture,
+    );
+
+    const response = await request(app.getHttpServer())
+      .patch(`/sessions/${session.id}`)
+      .send({
+        performedAt: new Date(Date.now() + 6 * 60 * 1000).toISOString(),
+      });
+
+    expect(response.status).toBe(422);
+    expect(response.body.message).toBe(
+      'performedAt must not be in the future.',
+    );
+  });
+
+  it('should respond with 422 when the updated duration exceeds the daily limit', async () => {
+    const session = await db.orm.public.Session.create(
+      createSessionInputFixture,
+    );
+    await db.orm.public.Session.createAll(
+      Array.from({ length: 2 }, () => ({
+        ...createSessionInputFixture,
+        durationMinutes: 130,
+        trainingLoad: 520,
+      })),
+    );
+
+    const response = await request(app.getHttpServer())
+      .patch(`/sessions/${session.id}`)
+      .send({ durationMinutes: 45 });
+
+    expect(response.status).toBe(422);
+    expect(response.body.message).toBe(
+      "The sum of all daily sessions' durantionMinutes must not exceed 300 minutes",
+    );
+  });
+
+  it('should respond with 422 when intensity 5 is combined with a duration over 90 minutes', async () => {
+    const session = await db.orm.public.Session.create(
+      createSessionInputFixture,
+    );
+
+    const response = await request(app.getHttpServer())
+      .patch(`/sessions/${session.id}`)
+      .send({ durationMinutes: 91, intensity: 5 });
+
+    expect(response.status).toBe(422);
+    expect(response.body.message).toBe(
+      'durationMinutes must not exceed 90 minutes when intensity is 5.',
     );
   });
 });
