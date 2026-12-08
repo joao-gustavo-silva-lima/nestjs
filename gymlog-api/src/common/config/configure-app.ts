@@ -7,6 +7,7 @@ import { MissingEnvironmentVariablesError } from '../errors/infrastructure/missi
 import { GlobalExceptionFilter } from '../http/filters/global-exception.filter.js';
 import { UnauthorizedExceptionFilter } from '../http/filters/unauthorized-exception.filter.js';
 import { AuthorizationGuard } from '../http/guards/authorization.guard.js';
+import { ResponseTimeInterceptor } from '../http/interceptors/response-time.interceptor.js';
 
 const environmentVariables = ['API_KEY'];
 
@@ -28,6 +29,7 @@ export function configureApp(app: INestApplication) {
     }),
   );
   app.useGlobalGuards(new AuthorizationGuard());
+  app.useGlobalInterceptors(new ResponseTimeInterceptor());
 
   const missingEnvironmentVariables = environmentVariables.filter(
     (variable) => process.env[variable] === undefined,

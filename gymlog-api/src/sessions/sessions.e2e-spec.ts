@@ -35,7 +35,7 @@ describe('POST /sessions', () => {
   it('should persist the session data and respond with the session object', async () => {
     const response = await request(app.getHttpServer())
       .post('/sessions')
-      .set('x-api-key', process.env.API_KEY!)
+      .set('X-Api-Key', process.env.API_KEY!)
       .set('Content-Type', 'application/json')
       .send(createSessionFixture);
 
@@ -53,7 +53,7 @@ describe('POST /sessions', () => {
   it('should respond with 422 when performedAt exceeds the future tolerance', async () => {
     const response = await request(app.getHttpServer())
       .post('/sessions')
-      .set('x-api-key', process.env.API_KEY!)
+      .set('X-Api-Key', process.env.API_KEY!)
       .send({
         ...createSessionFixture,
         performedAt: new Date(Date.now() + 6 * 60 * 1000).toISOString(),
@@ -76,7 +76,7 @@ describe('POST /sessions', () => {
 
     const response = await request(app.getHttpServer())
       .post('/sessions')
-      .set('x-api-key', process.env.API_KEY!)
+      .set('X-Api-Key', process.env.API_KEY!)
       .send(createSessionFixture);
 
     expect(response.status).toBe(422);
@@ -88,7 +88,7 @@ describe('POST /sessions', () => {
   it('should respond with 422 when intensity 5 is combined with a duration over 90 minutes', async () => {
     const response = await request(app.getHttpServer())
       .post('/sessions')
-      .set('x-api-key', process.env.API_KEY!)
+      .set('X-Api-Key', process.env.API_KEY!)
       .send({
         ...createSessionFixture,
         durationMinutes: 91,
@@ -104,7 +104,7 @@ describe('POST /sessions', () => {
   it('should respond with 400 when the request body contains an invalid duration', async () => {
     const response = await request(app.getHttpServer())
       .post('/sessions')
-      .set('x-api-key', process.env.API_KEY!)
+      .set('X-Api-Key', process.env.API_KEY!)
       .send({
         ...createSessionFixture,
         durationMinutes: 9,
@@ -128,7 +128,7 @@ describe('GET /sessions', () => {
 
     const response = await request(app.getHttpServer())
       .get(`/sessions`)
-      .set('x-api-key', process.env.API_KEY!)
+      .set('X-Api-Key', process.env.API_KEY!)
       .query(queryParams);
 
     expect(response.status).toBe(200);
@@ -152,7 +152,7 @@ describe('GET /sessions/:id', () => {
 
     const response = await request(app.getHttpServer())
       .get(`/sessions/${session.id}`)
-      .set('x-api-key', process.env.API_KEY!);
+      .set('X-Api-Key', process.env.API_KEY!);
 
     expect(response.status).toBe(200);
     expect(response.body).toStrictEqual(sessionResponseFixture);
@@ -164,7 +164,7 @@ describe('GET /sessions/:id', () => {
 
     const response = await request(app.getHttpServer())
       .get(`/sessions/${randomId}`)
-      .set('x-api-key', process.env.API_KEY!);
+      .set('X-Api-Key', process.env.API_KEY!);
 
     expect(response.status).toBe(404);
     expect(response.body.message).toBe(
@@ -188,7 +188,7 @@ describe('PATCH /sessions/:id', () => {
     const response = await request(app.getHttpServer())
       .patch(`/sessions/${session.id}`)
       .set('Content-Type', 'application/json')
-      .set('x-api-key', process.env.API_KEY!)
+      .set('X-Api-Key', process.env.API_KEY!)
       .send(updateSessionDto);
 
     expect(response.status).toBe(200);
@@ -215,7 +215,7 @@ describe('PATCH /sessions/:id', () => {
 
     const response = await request(app.getHttpServer())
       .patch(`/sessions/${id}`)
-      .set('x-api-key', process.env.API_KEY!)
+      .set('X-Api-Key', process.env.API_KEY!)
       .send({ notes: 'Updated session notes' });
 
     expect(response.status).toBe(404);
@@ -231,7 +231,7 @@ describe('PATCH /sessions/:id', () => {
 
     const response = await request(app.getHttpServer())
       .patch(`/sessions/${session.id}`)
-      .set('x-api-key', process.env.API_KEY!)
+      .set('X-Api-Key', process.env.API_KEY!)
       .send({
         performedAt: new Date(Date.now() + 6 * 60 * 1000).toISOString(),
       });
@@ -256,7 +256,7 @@ describe('PATCH /sessions/:id', () => {
 
     const response = await request(app.getHttpServer())
       .patch(`/sessions/${session.id}`)
-      .set('x-api-key', process.env.API_KEY!)
+      .set('X-Api-Key', process.env.API_KEY!)
       .send({ durationMinutes: 45 });
 
     expect(response.status).toBe(422);
@@ -272,7 +272,7 @@ describe('PATCH /sessions/:id', () => {
 
     const response = await request(app.getHttpServer())
       .patch(`/sessions/${session.id}`)
-      .set('x-api-key', process.env.API_KEY!)
+      .set('X-Api-Key', process.env.API_KEY!)
       .send({ durationMinutes: 91, intensity: 5 });
 
     expect(response.status).toBe(422);
@@ -290,7 +290,7 @@ describe('PATCH /sessions/:id', () => {
     const response = await request(app.getHttpServer())
       .patch(`/sessions/${oldSession.id}`)
       .set('Content-Type', 'application/json')
-      .set('x-api-key', process.env.API_KEY!)
+      .set('X-Api-Key', process.env.API_KEY!)
       .send({ notes: 'Updated Notes' });
 
     expect(response.status).toBe(422);
@@ -308,7 +308,7 @@ describe('DELETE /sessions/:id', () => {
 
     const response = await request(app.getHttpServer())
       .delete(`/sessions/${session.id}`)
-      .set('x-api-key', process.env.API_KEY!);
+      .set('X-Api-Key', process.env.API_KEY!);
 
     expect(response.status).toBe(204);
     expect(response.text).toBe('');
@@ -325,7 +325,7 @@ describe('DELETE /sessions/:id', () => {
 
     const response = await request(app.getHttpServer())
       .delete(`/sessions/${id}`)
-      .set('x-api-key', process.env.API_KEY!);
+      .set('X-Api-Key', process.env.API_KEY!);
 
     expect(response.status).toBe(404);
     expect(response.body.message).toBe(
@@ -341,7 +341,7 @@ describe('DELETE /sessions/:id', () => {
 
     const response = await request(app.getHttpServer())
       .delete(`/sessions/${oldSession.id}`)
-      .set('x-api-key', process.env.API_KEY!);
+      .set('X-Api-Key', process.env.API_KEY!);
 
     expect(response.status).toBe(422);
     expect(response.body.message).toBe(
