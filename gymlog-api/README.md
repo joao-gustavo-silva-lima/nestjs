@@ -1,132 +1,294 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# GymLog API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+GymLog API is a REST API for registering, consulting, updating, and removing gym training sessions. It is built with NestJS 12 and TypeScript, uses class-validator for request validation, persists data through Prisma ORM and PostgreSQL, and protects every route with API-key authorization.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Requirements
 
-## Description
+- Node.js and npm
+- PostgreSQL 16 or Docker with Docker Compose
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+## Environment variables
 
-## Project setup
+The application loads `config/.env.development` during normal execution and `config/.env.test` during test execution.
+
+Development environment example:
 
 ```bash
-$ npm install
+NODE_ENV=development
+PORT=3000
+API_KEY=replace-this-with-a-development-api-key
+DATABASE_URL=postgresql://gymlog_user:gymlog_password@localhost:5432/gymlog_db
 ```
 
-## Compile and run the project
+Test environment example:
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+NODE_ENV=test
+API_KEY=replace-this-with-a-test-api-key
+DATABASE_URL=postgresql://gymlog_test_user:gymlog_test_password@localhost:9876/gymlog_test_db
 ```
 
-## Run tests
+| Variable       | Description                                                        |
+| -------------- | ------------------------------------------------------------------ |
+| `NODE_ENV`     | Runtime environment. Test mode selects the disposable test database. |
+| `PORT`         | HTTP port used by the API. The default is `3000`.                  |
+| `API_KEY`      | API key that must be sent in the `X-Api-Key` header.               |
+| `DATABASE_URL` | PostgreSQL connection string used by Prisma.                       |
+
+`API_KEY` is required during application bootstrap. `DATABASE_URL` is required for Prisma database operations.
+
+## Getting started
+
+Clone the repository and move into this project directory:
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+git clone https://github.com/joao-gustavo-silva-lima/nestjs.git
+cd nestjs/gymlog-api
+npm install
 ```
 
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+Create `config/.env.development` and start the development PostgreSQL database:
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+docker compose up -d
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+The Compose service exposes PostgreSQL on `localhost:5432` with the values declared in `docker-compose.yml`.
 
-## Observability
-
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
-
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
-
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
-
-To add it to this project, run this and approve the code it prints at [observe.nestjs.com/link](https://observe.nestjs.com/link) - signing up for free if you have no account:
+Update the database contract and start the API in watch mode:
 
 ```bash
-$ npx @nestjs/observe link
+npm run start:dev
 ```
 
-It installs `@nestjs/observe`, wires it into `AppModule` and `main.ts`, and writes the app key and secret into `.env`, which every `nest start` script (`start`, `start:dev`, `start:debug`) then loads. In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment instead.
+The API listens on `http://localhost:3000` by default.
 
-Or do it by hand:
+## Scripts
+
+| Command              | Description                                                        |
+| -------------------- | ------------------------------------------------------------------ |
+| `npm run start`      | Starts the API once.                                               |
+| `npm run start:dev`  | Starts the API in watch mode.                                      |
+| `npm run start:debug` | Starts the API in debug and watch mode.                            |
+| `npm run start:prod` | Runs the compiled application from `dist/main`.                    |
+| `npm run build`      | Compiles the NestJS application into `dist`.                       |
+| `npm run lint`       | Runs the Oxlint type-aware linter over source and test files.      |
+| `npm run format`     | Formats TypeScript source and test files with Prettier.            |
+| `npm test`           | Runs unit tests with Vitest.                                       |
+| `npm run test:e2e`   | Updates the test database and runs integration tests.              |
+| `npm run test:cov`   | Runs unit tests and generates coverage.                            |
+| `npm run contract:emit` | Emits the generated Prisma contract artifacts.                  |
+
+Build and run the compiled project:
 
 ```bash
-$ npm install @nestjs/observe
+npm run build
+npm run start:prod
 ```
 
-Then follow the [setup guide](https://docs.nestjs.com/observability/sdk) - it takes a single import and an app key.
+## Architecture
 
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
+```text
+src/
+├── main.ts                             Nest application bootstrap
+├── app.module.ts                       Root application module
+├── common/
+│   ├── config/configure-app.ts         Global pipes, guard, filters, and interceptors
+│   ├── errors/                         Application and infrastructure errors
+│   └── http/
+│       ├── filters/                    HTTP exception filters
+│       ├── guards/                     API-key authorization guard
+│       └── interceptors/               Response timing header
+├── prisma/
+│   ├── contract.prisma                 Prisma 8 ORM contract
+│   ├── contract.json                   Emitted database contract
+│   ├── db.ts                           PostgreSQL database client
+│   ├── prisma.module.ts                Prisma dependency provider
+│   └── prisma.service.ts               Injectable database service
+└── sessions/
+    ├── sessions.controller.ts          HTTP route handlers
+    ├── sessions.service.ts             Business rules
+    ├── sessions.repository.ts          Prisma persistence operations
+    ├── sessions.module.ts              Feature module
+    ├── dtos/                           Request data and validation
+    ├── interfaces/                     Repository input types
+    ├── errors/domain/                  Session-specific domain errors
+    ├── filters/                        Session error-to-HTTP mapping
+    └── testing/fixtures/               Reusable test data
+```
 
-## Resources
+The application follows a modular NestJS architecture:
 
-Check out a few resources that may come in handy when working with NestJS:
+1. `SessionsController` receives HTTP requests and maps them to service methods.
+2. `SessionsService` validates domain rules and calculates `trainingLoad`.
+3. `SessionsRepository` executes the database operations.
+4. `PrismaService` exposes the generated PostgreSQL database client.
+5. Feature-specific filters translate domain errors into HTTP responses.
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+Global configuration registers validation, authorization, exception handling, and response timing for every route. Every request must include:
 
-## Support
+```http
+X-Api-Key: <API_KEY>
+Content-Type: application/json
+```
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+The `X-Response-Time` response header contains the request processing time.
 
-## Stay in touch
+## Data model
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+### Session
 
-## License
+| Field            | Type       | Rules                                                    |
+| ---------------- | ---------- | -------------------------------------------------------- |
+| `id`             | `UUID`     | Generated automatically.                                 |
+| `modality`       | `enum`     | `BOXING`, `STRENGTH`, `CARDIO`, or `MOBILITY`.          |
+| `durationMinutes` | `integer` | From 10 to 240 minutes.                                  |
+| `intensity`      | `integer`  | From 1 to 5.                                             |
+| `trainingLoad`   | `float`    | Calculated as `intensity * durationMinutes`.             |
+| `performedAt`    | `datetime` | Cannot be more than five minutes in the future.          |
+| `notes`          | `string`   | Optional, with a maximum of 300 characters.              |
+| `createdAt`      | `datetime` | Generated automatically.                                 |
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+The API applies additional domain rules:
+
+- The combined duration of all sessions performed on the same day cannot exceed 300 minutes.
+- Intensity 5 cannot be combined with a duration greater than 90 minutes.
+- Sessions performed more than seven days ago cannot be updated or deleted.
+- Updating or creating a session recalculates `trainingLoad` when either intensity or duration changes.
+
+## API
+
+All routes are relative to `http://localhost:3000`.
+
+| Method   | Path             | Description                                | Success |
+| -------- | ---------------- | ------------------------------------------ | ------- |
+| `POST`   | `/sessions`      | Creates a training session.                | `201`   |
+| `GET`    | `/sessions`      | Lists sessions with optional filtering.    | `200`   |
+| `GET`    | `/sessions/:id`  | Returns one session.                       | `200`   |
+| `PATCH`  | `/sessions/:id`  | Updates an existing session.               | `200`   |
+| `DELETE` | `/sessions/:id`  | Deletes an existing session.               | `204`   |
+
+### List query parameters
+
+| Parameter  | Type       | Rules                        | Default |
+| ---------- | ---------- | ---------------------------- | ------- |
+| `modality` | `enum`     | One of the session modalities. | All   |
+| `page`     | `integer`  | Minimum 1.                    | `1`     |
+| `limit`    | `integer`  | From 1 to 50.                | `10`    |
+
+Example:
+
+```http
+GET /sessions?modality=STRENGTH&page=1&limit=10
+X-Api-Key: <API_KEY>
+```
+
+The list response has this shape:
+
+```json
+{
+  "data": [],
+  "meta": {
+    "page": 1,
+    "limit": 10,
+    "total": 0
+  }
+}
+```
+
+## Request examples
+
+### Create a session
+
+`POST /sessions`
+
+```json
+{
+  "modality": "STRENGTH",
+  "durationMinutes": 60,
+  "intensity": 4,
+  "performedAt": "2026-12-08T10:30:00.000Z",
+  "notes": "Upper-body training"
+}
+```
+
+The response contains the persisted session, including its generated `id`, calculated `trainingLoad`, and `createdAt`.
+
+### Update a session
+
+`PATCH /sessions/:id`
+
+```json
+{
+  "durationMinutes": 75,
+  "intensity": 3,
+  "notes": "Updated upper-body training"
+}
+```
+
+All fields are optional. When `durationMinutes` or `intensity` changes, `trainingLoad` is recalculated.
+
+### Delete a session
+
+`DELETE /sessions/:id`
+
+A successful deletion returns `204 No Content` with an empty response body.
+
+## Responses and errors
+
+Validation and HTTP exceptions use a JSON response. Domain errors include the error code, request path, message, timestamp, and status code:
+
+```json
+{
+  "error": "SESSION_IN_FUTURE",
+  "path": "/sessions",
+  "message": "performedAt must not be in the future.",
+  "timestamp": "2026-12-08T10:36:24.501Z",
+  "statusCode": 422
+}
+```
+
+### Common status codes
+
+| Status | Meaning                                                            |
+| ------ | ------------------------------------------------------------------ |
+| `400`  | The request body or query parameters fail validation.              |
+| `401`  | The `X-Api-Key` header is missing or invalid.                      |
+| `404`  | The requested session does not exist or the UUID is invalid.       |
+| `422`  | A session violates a domain rule or cannot be mutated.              |
+| `500`  | An unexpected server error occurred.                               |
+
+## Testing
+
+The project uses Vitest and separates isolated unit tests from database-backed integration tests.
+
+### Unit tests
+
+Unit tests mock the Prisma persistence layer and verify `SessionsService` business rules and repository delegation:
+
+```bash
+npm test
+```
+
+They cover session creation, not-found behavior, future dates, the 300-minute daily limit, physiological incoherence, recalculation of `trainingLoad`, and the seven-day mutation limit.
+
+The unit test configuration includes `**/*.spec.ts` files and starts from the repository root.
+
+### Integration tests
+
+Integration tests start a real Nest application, configure global pipes and filters, send HTTP requests with Supertest, and use the PostgreSQL test database:
+
+```bash
+docker compose -f docker-compose.test.yml up -d
+npm run test:e2e
+```
+
+The test script loads `config/.env.test`, updates the test database, and runs `**/*.e2e-spec.ts` files with Supertest. It verifies persistence, filtering and pagination, HTTP status codes, validation, domain errors, updates, and deletion.
+
+The test database listens on `localhost:9876` and uses an isolated PostgreSQL container with a temporary filesystem. Integration tests should be run only against this disposable database.
+
+Stop the test database after the suite:
+
+```bash
+docker compose -f docker-compose.test.yml down
+```
