@@ -1,12 +1,23 @@
+import { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
 import { configureApp } from './common/config/configure-app.js';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  let app: INestApplication | undefined;
 
-  configureApp(app);
+  try {
+    app = await NestFactory.create(AppModule);
 
-  await app.listen(process.env.PORT ?? 3000);
+    configureApp(app);
+
+    await app.listen(process.env.PORT ?? 3000);
+  } catch (error) {
+    console.error('Application bootstrap failed:', error);
+
+    await app?.close();
+
+    process.exitCode = 1;
+  }
 }
 await bootstrap();

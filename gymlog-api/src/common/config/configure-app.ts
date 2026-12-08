@@ -4,9 +4,16 @@ import {
   ValidationPipe,
 } from '@nestjs/common';
 import { GlobalExceptionFilter } from '../http/filters/global-exception.filter.js';
+import { UnauthorizedExceptionFilter } from '../http/filters/unauthorized-exception.filter.js';
+import { MissingEnvironmentVariablesError } from '../errors/infrastructure/missing-environment-variables.error.js';
+
+const environmentVariables = ['API_KEY'];
 
 export function configureApp(app: INestApplication) {
-  app.useGlobalFilters(new GlobalExceptionFilter());
+  app.useGlobalFilters(
+    new GlobalExceptionFilter(),
+    new UnauthorizedExceptionFilter(),
+  );
   app.useGlobalPipes(
     new ValidationPipe({
       transform: true,
@@ -19,4 +26,12 @@ export function configureApp(app: INestApplication) {
       },
     }),
   );
+
+  const missingEnvironmentVariables = environmentVariables.filter(
+    (variable) => process.env[variable] === undefined,
+  );
+
+  if (missingEnvironmentVariables.length > 0) {
+    throw new MissingEnvironmentVariablesError(...missingEnvironmentVariables);
+  }
 }
